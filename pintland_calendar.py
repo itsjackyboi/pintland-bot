@@ -94,16 +94,28 @@ def get_calendar_data():
         "keg": keg,
         "year": pint_year,
         "cycle": cycle,
-        "doy": doy
+        "doy": doy,
+        "rumor_day": delta_days + 1
     }
 
 # -----------------------------
 # RUMOR PICK
+# Rumor N airs on day N, counting from EPOCH. The count does not reset at
+# the Pintland new year: day 360 is the last day of 466, day 361 is the
+# first day of 467. Past the end of the file, repeat the rumor from the
+# same Pintland day a year earlier.
 # -----------------------------
-def get_rumor(doy):
-    if not RUMORS:
+def pick_rumor(rumors, rumor_day):
+    if not rumors:
         return None
-    return RUMORS[(doy - 1) % len(RUMORS)]
+    while rumor_day > len(rumors):
+        rumor_day -= 360
+    return rumors[rumor_day - 1]
+
+def ordinal(n):
+    if 11 <= n % 100 <= 13:
+        return f"{n}th"
+    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }"
 
 # -----------------------------
 # HOLIDAY CHECK
@@ -154,12 +166,12 @@ def get_holiday_notice(doy, pint_year):
 # -----------------------------
 def format_message():
     p = get_calendar_data()
-    rumor = get_rumor(p["doy"])
+    rumor = pick_rumor(RUMORS, p["rumor_day"])
     notices = get_holiday_notice(p["doy"], p["year"])
 
     msg = f"""🍺 Good morning to The Six.
 
-Today is {p['day_name']} in the {p['keg']}th Keg of {p['season']}.
+Today is {p['day_name']} in the {ordinal(p['keg'])} Keg of {p['season']}.
 Year {p['year']} — Cycle {p['cycle']}."""
 
     if notices:
